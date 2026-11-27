@@ -7,7 +7,10 @@ Flujo: un celular autoriza la cuenta una sola vez, consulta la API cada 4 horas 
 ## 1. Requisitos en Mercado Libre
 
 1. Cuenta de vendedor **titular** (no colaborador/operador) con datos validados.
-2. Si nunca creaste una aplicación, llena el formulario de solicitud que indica la documentación; el plazo es de hasta 10 días y no garantiza aprobación.
+2. Si nunca creaste una aplicación, llena el formulario de solicitud que indica la documentación; el plazo es de hasta 10 días y no garantiza aprobación. El formulario pide:
+   - **Redirect URL**: la del paso 2.
+   - **Demo link**: `https://poes-max.github.io/MLMex-monitor/` (página de presentación publicada desde `docs/index.html`).
+   - Descripción del uso: herramienta interna de una sola cuenta, solo lectura, que consulta cada 4 horas y envía SMS propios.
 3. En el DevCenter, al crear la aplicación:
    - Nombre corto, descripción (máx. 150 caracteres) y logo PNG de hasta 1 MB.
    - **Redirect URL** en HTTPS (ver paso 2).
