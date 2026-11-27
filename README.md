@@ -18,19 +18,19 @@ Documentación: [Crea una aplicación](https://developers.mercadolibre.com.mx/es
 
 ## 2. URL de redirección (no es una app móvil)
 
-Ese campo solo indica a qué página vuelve el navegador después de autorizar tu cuenta. Debe ser **HTTPS, estática y pública**; el proyecto ya incluye la página lista en `docs/`.
+Ese campo solo indica a qué página vuelve el navegador después de autorizar tu cuenta. Debe ser **HTTPS, estática y pública**.
 
-Elige un host gratuito y sube el contenido de `docs/`:
+**Ya está publicada en GitHub Pages**, desde `docs/` de este repositorio:
 
-| Opción | Cómo | URL resultante |
-|---|---|---|
-| **Cloudflare Pages** (sin git) | dash.cloudflare.com → Workers & Pages → Create → Pages → *Upload assets* → arrastra la carpeta `docs` | `https://TU-PROYECTO.pages.dev/callback.html` |
-| **GitHub Pages** | Repo nuevo con el contenido de `docs/` → Settings → Pages → *Deploy from a branch* → `main` / root (`/docs` si subes el repo completo) | `https://TUUSUARIO.github.io/TU-REPO/callback.html` |
-| **Netlify** | app.netlify.com/drop → arrastra la carpeta `docs` | `https://TU-SITIO.netlify.app/callback.html` |
+```
+https://poes-max.github.io/MLMex-monitor/callback.html
+```
+
+Pega esa URL exacta en el formulario de Mercado Libre y en `ML_REDIRECT_URI` del `.env`. No puede tener parámetros ni variaciones, o la autorización falla con "La aplicación no puede conectarse a tu cuenta".
 
 La página muestra el `code` con botón para copiarlo y un botón **Continuar en este celular** que lo envía solo al monitor en `127.0.0.1:8765`.
 
-Pega la URL **exacta** (termina en `/callback.html`) en el formulario y en `ML_REDIRECT_URI` del `.env`. No puede tener parámetros ni variaciones, o la autorización falla con "La aplicación no puede conectarse a tu cuenta".
+Si necesitas republicarla: repo `poes-max/MLMex-monitor` → Settings → Pages → *Deploy from a branch* → `main` / `/docs`. Para cambiar de host basta subir el contenido de `docs/` a Cloudflare Pages o Netlify (arrastrar la carpeta) y actualizar `ML_REDIRECT_URI`.
 
 ## 3. Instalar en el celular que revisará las ventas
 
@@ -39,7 +39,7 @@ Pega la URL **exacta** (termina en `/callback.html`) en el formulario y en `ML_R
 
    ```bash
    pkg update && pkg install python termux-api git
-   git clone <URL-de-tu-repositorio> monitor
+   git clone https://github.com/poes-max/MLMex-monitor.git monitor
    cd monitor
    cp .env.example .env
    ```
