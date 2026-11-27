@@ -3,21 +3,206 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Monitor Mercado Libre</title>
+  <title>Monitor de ventas por atender · Mercado Libre</title>
+  <meta name="description" content="Herramienta interna que revisa cada 4 horas las ventas y envíos por atender de una cuenta de vendedor de Mercado Libre y avisa por SMS.">
   <style>
-    :root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #17202a; background: #f4f6f8; }
-    body { margin: 0; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
-    .card { background: #fff; border: 1px solid #e3e7eb; border-radius: 12px; padding: 24px; max-width: 620px; }
-    h1 { font-size: 20px; margin: 0 0 10px; }
-    p { color: #52616f; font-size: 14px; line-height: 1.6; }
-    code { background: #f4f6f8; border-radius: 4px; padding: 1px 5px; font-size: 13px; word-break: break-all; }
+    :root {
+      --ink: #17202a;
+      --muted: #52616f;
+      --line: #e3e7eb;
+      --bg: #f4f6f8;
+      --blue: #3483fa;
+      --yellow: #ffe600;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    a { color: var(--blue); }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+    header.hero {
+      background: linear-gradient(180deg, #fff 0%, #fff8b8 100%);
+      border-bottom: 1px solid var(--line);
+      padding: 44px 0 40px;
+    }
+    .kicker {
+      display: inline-block; background: var(--yellow); color: #423c00; font-weight: 700;
+      font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+      padding: 5px 10px; border-radius: 999px; margin-bottom: 16px;
+    }
+    h1 { font-size: clamp(26px, 4.6vw, 38px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -.02em; }
+    .lead { font-size: 17px; color: #33414f; margin: 0 0 22px; max-width: 640px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      background: #fff; border: 1px solid var(--line); border-radius: 999px;
+      padding: 6px 12px; font-size: 13px; color: #33414f;
+    }
+    main { padding: 34px 0 60px; }
+    section { margin-bottom: 38px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 14px; }
+    h3 { font-size: 16px; margin: 0 0 6px; }
+    p { margin: 0 0 12px; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: 12px;
+      padding: 22px; box-shadow: 0 2px 6px #17202a08;
+    }
+    .grid { display: grid; gap: 14px; }
+    @media (min-width: 700px) { .grid.three { grid-template-columns: repeat(3, 1fr); } }
+    .grid.three .card { padding: 18px; }
+    .grid.three p { font-size: 14px; color: var(--muted); margin: 0; }
+    .flow { margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: step; }
+    .flow li {
+      list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 10px;
+      padding: 14px 16px 14px 52px; position: relative; font-size: 14.5px;
+    }
+    .flow li::before {
+      counter-increment: step; content: counter(step);
+      position: absolute; left: 14px; top: 13px; width: 24px; height: 24px;
+      display: grid; place-items: center; border-radius: 50%;
+      background: var(--blue); color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .phone {
+      background: #0f1620; border-radius: 18px; padding: 16px; max-width: 420px;
+      box-shadow: 0 10px 24px #17202a22;
+    }
+    .phone .time { color: #9fb0c0; font-size: 12px; margin-bottom: 10px; }
+    .msg {
+      background: #fff; border-radius: 12px; padding: 12px 14px; font-size: 13.5px;
+      box-shadow: 0 1px 3px #0006; white-space: pre-line;
+    }
+    .msg b { display: block; font-size: 13px; margin-bottom: 4px; }
+    .msg .link { color: var(--blue); }
+    .caption { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+    ul.check { margin: 0; padding-left: 20px; }
+    ul.check li { margin-bottom: 8px; font-size: 14.5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+    code { background: #eef3f8; border-radius: 4px; padding: 1px 5px; font-size: 12.5px; word-break: break-all; }
+    .note { border-left: 3px solid var(--yellow); background: #fffdf0; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+    footer { border-top: 1px solid var(--line); padding: 22px 0 40px; font-size: 13px; color: var(--muted); }
+    .en { font-size: 14px; color: #33414f; }
+    .en h3 { font-size: 15px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Monitor Mercado Libre</h1>
-    <p>Esta página solo existe para recibir el código de autorización de Mercado Libre en <code>callback.html</code>. No guarda datos ni pide credenciales.</p>
-    <p>La revisión de ventas corre en tu celular con la aplicación local.</p>
-  </div>
+  <header class="hero">
+    <div class="wrap">
+      <span class="kicker">Herramienta interna · uso propio</span>
+      <h1>Monitor de ventas por atender</h1>
+      <p class="lead">
+        Revisa cada 4 horas las ventas pagadas de mi cuenta de vendedor en Mercado Libre México y envía un SMS
+        a mis teléfonos cuando una venta o su envío siguen sin atenderse.
+      </p>
+      <div class="badges">
+        <span class="badge">Solo lectura</span>
+        <span class="badge">Una sola cuenta de vendedor</span>
+        <span class="badge">Sin servidores externos</span>
+        <span class="badge">Sin compartir datos con terceros</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>Qué hace</h2>
+      <div class="grid three">
+        <div class="card">
+          <h3>Detecta pendientes</h3>
+          <p>Cruza el estado de la orden (<code>paid</code>) con el estado del envío: pendiente, en preparación o listo para enviar.</p>
+        </div>
+        <div class="card">
+          <h3>Avisa una vez</h3>
+          <p>Agrupa los pendientes nuevos en un solo SMS y recuerda cada 24 horas si la venta sigue sin atenderse.</p>
+        </div>
+        <div class="card">
+          <h3>No repite</h3>
+          <p>Guarda los identificadores ya avisados en el propio dispositivo para evitar mensajes duplicados.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Cómo se ve el aviso</h2>
+      <div class="phone">
+        <div class="time">Mensaje de texto · ahora</div>
+        <div class="msg"><b>2 venta(s) por atender en Mercado Libre:</b>- 2000012345678: Audífonos Bluetooth x1 · MXN 549
+- 2000012345679: Cable USB-C x2 · MXN 258
+<span class="link">Revisa: mercadolibre.com.mx/ventas</span></div>
+      </div>
+      <p class="caption">Ejemplo del contenido del SMS. El número de orden es el identificador público de la venta.</p>
+    </section>
+
+    <section>
+      <h2>Cómo funciona</h2>
+      <ol class="flow">
+        <li>Autorizo la aplicación con mi cuenta principal de vendedor mediante OAuth 2.0 en Mercado Libre.</li>
+        <li>Mercado Libre devuelve un código de un solo uso a la página de redirección registrada.</li>
+        <li>El código se canjea en el dispositivo local por un token de acceso de solo lectura.</li>
+        <li>Cada 4 horas se consultan mis órdenes recientes y el estado de cada envío.</li>
+        <li>Si hay ventas por atender, se envía un SMS a los números que yo configuré.</li>
+      </ol>
+      <p class="note">
+        El token de acceso dura 6 horas y se renueva automáticamente con el refresh token. Las credenciales
+        viven únicamente en el teléfono; esta página es estática y no contiene secretos.
+      </p>
+    </section>
+
+    <section>
+      <h2>Datos y permisos</h2>
+      <div class="card">
+        <table>
+          <tr><th>Dato</th><th>Uso</th></tr>
+          <tr><td>Órdenes de venta (lectura)</td><td>Detectar ventas pagadas y sus productos.</td></tr>
+          <tr><td>Estado de envío (lectura)</td><td>Determinar si la venta ya fue despachada.</td></tr>
+          <tr><td>Token OAuth</td><td>Autenticar las consultas; se guarda solo en el dispositivo.</td></tr>
+          <tr><td>Números de teléfono</td><td>Destinatarios del aviso; se escriben a mano en la configuración local.</td></tr>
+        </table>
+        <ul class="check" style="margin-top:14px">
+          <li>No se solicitan permisos de escritura: la aplicación no publica, no modifica precios ni responde mensajes.</li>
+          <li>No hay base de datos externa ni analítica; no se envía información a terceros.</li>
+          <li>No se accede a datos de otros vendedores ni de compradores más allá de lo que devuelve la orden propia.</li>
+          <li>El acceso se revoca en cualquier momento quitando el permiso desde la cuenta de Mercado Libre.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Alcance</h2>
+      <div class="card">
+        <p style="margin:0">
+          Es una herramienta personal, no un producto distribuido: un solo dispositivo Android autorizado, una sola
+          cuenta de vendedor, sin registro de otros usuarios. El código fuente está disponible en el
+          <a href="https://github.com/poes-max/MLMex-monitor">repositorio del proyecto</a>, incluida la
+          <a href="./callback.html">página de redirección</a> que se usa en la autorización.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Summary (English)</h2>
+      <div class="card en">
+        <h3>What this application does</h3>
+        <p>
+          Internal, single-user tool for my own Mercado Libre seller account. One Android device polls
+          <code>/orders/search</code> every 4 hours, checks the shipping status of each paid order, and sends an SMS
+          reminder to my own phone numbers while an order is still awaiting handling. It only reads orders and
+          shipments (<code>offline_access</code> is used for token refresh) and never writes, publishes, or messages
+          buyers.
+        </p>
+        <p style="margin:0">
+          Tokens are stored only on the device; there is no external database, no analytics, and no data shared with
+          third parties. This page is the public demo link: a static presentation that also hosts the OAuth redirect
+          page used during authorization.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Monitor de ventas por atender · <a href="https://github.com/poes-max/MLMex-monitor">poes-max/MLMex-monitor</a>
+    </div>
+  </footer>
 </body>
 </html>
