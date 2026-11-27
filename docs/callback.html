@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Código de autorización | Monitor Mercado Libre</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #17202a; background: #f4f6f8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #fff; border: 1px solid #e3e7eb; border-radius: 12px; padding: 24px; max-width: 620px; width: 100%; }
+    h1 { font-size: 19px; margin: 0 0 8px; }
+    p { color: #52616f; font-size: 14px; line-height: 1.6; }
+    .code { margin: 16px 0; padding: 14px; border: 1px dashed #b9c2cc; border-radius: 8px; background: #f8fafb; word-break: break-all; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+    button { appearance: none; border: 0; border-radius: 7px; padding: 11px 16px; margin: 0 8px 8px 0; background: #3483fa; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+    button.secondary { background: #eef3f8; color: #263746; }
+    .error { color: #b42318; }
+    .ok { color: #18794e; }
+    small { color: #7a8794; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Copia el código de autorización</h1>
+    <p id="intro">Autorizaste la aplicación en Mercado Libre. Si estás en el celular que corre el monitor, toca el botón azul para terminar automáticamente.</p>
+    <div id="code" class="code">Sin código en la URL.</div>
+    <button id="forward" hidden>Continuar en este celular</button>
+    <button id="copy" class="secondary" hidden>Copiar código</button>
+    <p id="hint"><small>El código vence en pocos minutos y solo puede usarse una vez. No lo compartas: permite acceder a tu cuenta hasta que se canjee.</small></p>
+  </div>
+  <script>
+    const MONITOR_CALLBACK = "http://127.0.0.1:8765/oauth/callback";
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code") || "";
+    const error = params.get("error_description") || params.get("error") || "";
+    const box = document.querySelector("#code");
+    const copyButton = document.querySelector("#copy");
+    const forward = document.querySelector("#forward");
+    const hint = document.querySelector("#hint");
+    const title = document.querySelector("#title");
+
+    if (error) {
+      box.textContent = error;
+      box.className = "code error";
+      title.textContent = "No se autorizó el acceso";
+      hint.textContent = "Vuelve al monitor e inténtalo otra vez con la cuenta principal del vendedor (no un colaborador).";
+    } else if (code) {
+      box.textContent = code;
+      box.className = "code ok";
+      copyButton.hidden = false;
+      forward.hidden = false;
+      forward.addEventListener("click", () => {
+        window.location.href = MONITOR_CALLBACK + window.location.search;
+      });
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          copyButton.textContent = "Copiado";
+        } catch (copyError) {
+          window.getSelection().selectAllChildren(box);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

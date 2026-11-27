@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Avisos de ventas | Mercado Libre</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #17202a;
+      background: #f4f6f8;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header {
+      background: #ffe600;
+      padding: 22px max(24px, calc((100% - 760px) / 2));
+      border-bottom: 1px solid #e8d200;
+    }
+    header h1 { font-size: 21px; margin: 0; }
+    header p { margin: 5px 0 0; color: #423c00; font-size: 14px; }
+    main { max-width: 760px; margin: 36px auto; padding: 0 20px; }
+    .panel {
+      background: #fff;
+      border: 1px solid #e3e7eb;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px #17202a0a;
+      padding: 24px;
+    }
+    button {
+      appearance: none; border: 0; border-radius: 7px; padding: 11px 16px;
+      background: #3483fa; color: #fff; font: inherit; font-weight: 650;
+      cursor: pointer;
+    }
+    button.secondary { background: #eef3f8; color: #263746; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .status { color: #52616f; font-size: 14px; line-height: 1.5; }
+    .notice { margin: 18px 0 0; color: #52616f; font-size: 13px; line-height: 1.6; }
+    .error { color: #b42318; }
+    .success { color: #18794e; }
+    .check { margin-top: 20px; border-top: 1px solid #edf0f2; padding-top: 16px; }
+    h2 { font-size: 13px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .05em; color: #52616f; }
+    code { background: #f4f6f8; border-radius: 4px; padding: 1px 5px; font-size: 12.5px; word-break: break-all; }
+    input { flex: 1 1 240px; min-width: 0; padding: 10px 12px; border: 1px solid #d6dce2; border-radius: 7px; font: inherit; }
+    section + section { margin-top: 18px; }
+    @media (max-width: 600px) {
+      header { padding: 18px 20px; }
+      main { margin-top: 20px; padding: 0 12px; }
+      .panel { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Avisos de ventas</h1>
+    <p>Revisa tus ventas y envíos por atender y avisa por SMS a los celulares que elijas.</p>
+  </header>
+  <main>
+    <section class="panel" id="setup">
+      <h2>1. Autoriza tu cuenta</h2>
+      <p class="status">URL de redirección registrada: <code id="redirect">—</code></p>
+      <div class="actions">
+        <button id="connect">Abrir autorización</button>
+        <button id="copy" class="secondary">Copiar URL</button>
+      </div>
+      <p class="notice">Inicia sesión con la cuenta principal del vendedor (no un colaborador) y acepta los permisos. La página de callback te devuelve aquí automáticamente; si no, copia el valor de <code>code=</code> de la barra de direcciones y pégalo abajo.</p>
+      <div class="actions">
+        <input id="code" type="text" placeholder="Pega el código de autorización" autocomplete="off" spellcheck="false">
+        <button id="submit-code">Conectar</button>
+      </div>
+    </section>
+
+    <section class="panel" id="monitor">
+      <h2>2. Revisión automática</h2>
+      <p id="status" class="status" role="status">Comprobando configuración…</p>
+      <p id="message" class="notice" role="status"></p>
+      <div class="actions">
+        <button id="check-now" class="secondary">Revisar ahora</button>
+        <button id="test-notify" class="secondary">Enviar aviso de prueba</button>
+      </div>
+      <p class="notice">La revisión corre mientras esta aplicación esté abierta en el celular. Se avisa una sola vez por venta pendiente y se recuerda cada 24 horas si sigue sin atenderse.</p>
+    </section>
+  </main>
+  <script>
+    const setup = document.querySelector("#setup");
+    const connect = document.querySelector("#connect");
+    const copyButton = document.querySelector("#copy");
+    const redirect = document.querySelector("#redirect");
+    const codeInput = document.querySelector("#code");
+    const submitCode = document.querySelector("#submit-code");
+    const status = document.querySelector("#status");
+    const message = document.querySelector("#message");
+    const checkNow = document.querySelector("#check-now");
+    const testNotify = document.querySelector("#test-notify");
+    let redirectUri = "";
+
+    function showMessage(text, kind) {
+      message.textContent = text || "";
+      message.className = `notice ${kind || ""}`;
+    }
+
+    function setBusy(button, busy, label) {
+      button.disabled = busy;
+      if (label) button.textContent = busy ? "…" : label;
+    }
+
+    async function post(url, body) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "La operación no se completó.");
+      return data;
+    }
+
+    async function refreshStatus() {
+      try {
+        const response = await fetch("/api/status");
+        const state = await response.json();
+        redirectUri = state.redirect_uri || "";
+        redirect.textContent = redirectUri || "sin configurar";
+        if (!state.configured) {
+          status.textContent = "Falta configurar la aplicación de Mercado Libre.";
+          showMessage("Completa ML_CLIENT_ID, ML_CLIENT_SECRET y ML_REDIRECT_URI en .env; revisa README.md.", "error");
+          return;
+        }
+        if (!state.notify_configured) {
+          status.textContent = `Canal de aviso: ${state.notify_channel} (sin configurar)`;
+          showMessage("Revisa SMS_RECIPIENTS y la instalación de Termux:API; revisa README.md.", "error");
+          return;
+        }
+        status.textContent = state.connected
+          ? `Cuenta conectada · avisos por ${state.notify_channel} a ${state.sms_recipients} número(s) · revisión cada ${state.poll_minutes} min`
+          : `Sin cuenta conectada · avisos por ${state.notify_channel} · revisión cada ${state.poll_minutes} min`;
+        setup.hidden = state.connected;
+        if (!state.connected) return;
+        const monitor = state.monitor || {};
+        if (monitor.error) {
+          showMessage(`${monitor.error} Se reintentará en la próxima revisión.`, "error");
+          return;
+        }
+        const lastChecked = monitor.last_checked ? ` (última: ${monitor.last_checked})` : "";
+        showMessage(
+          `${monitor.message || "Iniciando revisión."}${lastChecked}`,
+          monitor.status === "watching" ? "success" : "",
+        );
+      } catch (error) {
+        status.textContent = "No se pudo consultar el estado local.";
+        showMessage(error.message, "error");
+      }
+    }
+
+    copyButton.addEventListener("click", async () => {
+      if (!redirectUri) return;
+      try {
+        await navigator.clipboard.writeText(redirectUri);
+        showMessage("URL copiada.", "success");
+      } catch (error) {
+        showMessage(redirectUri);
+      }
+    });
+
+    submitCode.addEventListener("click", async () => {
+      const value = codeInput.value.trim();
+      if (!value) {
+        showMessage("Pega el código que aparece en la URL de Mercado Libre.", "error");
+        return;
+      }
+      setBusy(submitCode, true, "Conectar");
+      try {
+        const data = await post("/api/auth-code", { code: value });
+        codeInput.value = "";
+        showMessage(data.message, "success");
+        await refreshStatus();
+      } catch (error) {
+        showMessage(error.message, "error");
+      } finally {
+        setBusy(submitCode, false, "Conectar");
+      }
+    });
+
+    checkNow.addEventListener("click", async () => {
+      setBusy(checkNow, true, "Revisar ahora");
+      showMessage("Revisando ventas en Mercado Libre…");
+      try {
+        const data = await post("/api/check-now");
+        const pending = data.pending === 1 ? "1 venta por atender" : `${data.pending} ventas por atender`;
+        showMessage(`Revisión lista: ${pending}, ${data.alerts} aviso(s) enviado(s).`, "success");
+        await refreshStatus();
+      } catch (error) {
+        showMessage(error.message, "error");
+      } finally {
+        setBusy(checkNow, false, "Revisar ahora");
+      }
+    });
+
+    testNotify.addEventListener("click", async () => {
+      setBusy(testNotify, true, "Enviar aviso de prueba");
+      try {
+        const data = await post("/api/test-notify");
+        showMessage(data.message, "success");
+      } catch (error) {
+        showMessage(error.message, "error");
+      } finally {
+        setBusy(testNotify, false, "Enviar aviso de prueba");
+      }
+    });
+
+    connect.addEventListener("click", () => { window.location.href = "/login"; });
+    refreshStatus();
+    window.setInterval(refreshStatus, 15000);
+  </script>
+</body>
+</html>

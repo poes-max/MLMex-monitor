@@ -1,0 +1,4 @@
+.env
+monitor.db
+tokens.json
+__pycache__/
